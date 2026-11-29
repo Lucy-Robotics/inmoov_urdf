@@ -24,8 +24,8 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
-from lucy_config_generator.data_dir import generated_files
-from lucy_config_generator.data_dir import prepare_config_dir
+from lucy_config_generator.generated_files import generated_files
+from lucy_config_generator.seeding import prepare_config_dir
 import yaml
 
 

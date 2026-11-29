@@ -43,8 +43,8 @@ from launch.substitutions import (
     PythonExpression,
 )
 from launch_ros.actions import Node
-from lucy_config_generator.data_dir import GeneratedFiles
-from lucy_config_generator.data_dir import prepare_config_dir
+from lucy_config_generator.generated_files import GeneratedFiles
+from lucy_config_generator.seeding import prepare_config_dir
 from lucy_config_generator.ensure import ensure_generated
 from lucy_control_supervisor.controllers_spawn import controllers_to_spawn
 import yaml
