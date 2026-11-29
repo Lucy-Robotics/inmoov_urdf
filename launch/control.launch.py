@@ -24,8 +24,8 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
+from lucy_config_generator.data_dir import generated_files
 from lucy_config_generator.data_dir import prepare_config_dir
-from lucy_config_generator.stack_inputs import stack_inputs
 import yaml
 
 
@@ -37,7 +37,7 @@ def _load_launch_defaults(package_root: Path) -> dict[str, str]:
     data = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
     if not isinstance(data, dict):
         raise RuntimeError(f"Invalid launch defaults file: {config_path}")
-    required = ("urdf_path", "base_path", "controllers_yaml")
+    required = ("urdf_path", "base_path")
     missing = [key for key in required if key not in data or not str(data[key]).strip()]
     if missing:
         raise RuntimeError(f"Missing keys in {config_path}: {missing}")
@@ -47,13 +47,11 @@ def _load_launch_defaults(package_root: Path) -> dict[str, str]:
 def generate_launch_description():
     package_root = Path(__file__).resolve().parents[1]
     defaults = _load_launch_defaults(package_root)
-    config_dir = prepare_config_dir(_PKG_NAME, package_root / "config" / "hardware")
-    inputs = stack_inputs(
-        config_dir,
-        (package_root / defaults["controllers_yaml"]).resolve(),
-        "inmoov_ros2_control.xacro",
-    )
-    default_controllers_yaml = str(inputs.controllers_yaml)
+    # active.yaml in ~/.local/share/lucy is the source; ~/.cache/lucy follows it.
+    config_dir = prepare_config_dir(_PKG_NAME, package_root)
+    # Only the paths: the supervisor regenerates the cache before each start.
+    generated = generated_files(config_dir)
+    default_controllers_yaml = str(generated.controllers_yaml)
     default_urdf = str((package_root / defaults["urdf_path"]).resolve())
     default_base = str((package_root / defaults["base_path"]).resolve())
 
@@ -67,7 +65,7 @@ def generate_launch_description():
     controllers_yaml_arg = DeclareLaunchArgument(
         "controllers_yaml",
         default_value=default_controllers_yaml,
-        description="Absolute path to controller_manager YAML config",
+        description="controller_manager YAML (default: generated in ~/.cache/lucy)",
     )
     urdf_path_arg = DeclareLaunchArgument(
         "urdf_path",
@@ -89,8 +87,8 @@ def generate_launch_description():
     )
     ros2_control_file_arg = DeclareLaunchArgument(
         "ros2_control_file",
-        default_value=inputs.ros2_control_file,
-        description="ros2_control xacro basename (the supervisor prefers the generated one)",
+        default_value=generated.ros2_control_file,
+        description="ros2_control xacro basename, in the generated directory",
     )
 
     supervisor_launch = IncludeLaunchDescription(
@@ -107,6 +105,8 @@ def generate_launch_description():
             "autostart": "true",
             "ros2_control_file": LaunchConfiguration("ros2_control_file"),
             "config_dir": str(config_dir),
+            # No bridge_when_uncalibrated: InMoov limits are entered in the LCP editor.
+            "package_root": str(package_root),
         }.items(),
     )
 

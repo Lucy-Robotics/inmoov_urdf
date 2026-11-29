@@ -20,7 +20,7 @@
   <exec_depend>ros_gz_interfaces</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>gz_ros2_control</exec_depend>
-  <!-- No exec_depend on lucy_ros2_control: would cycle (lucy_ros2_control depends on inmoov_urdf for URDF share). Controller parameters ship in this package as config/controllers.yaml (#95). -->
+  <!-- No exec_depend on lucy_ros2_control: would cycle (lucy_ros2_control depends on inmoov_urdf for URDF share). Controller parameters are generated in ~/.cache/lucy from active.yaml. -->
   <exec_depend>controller_manager</exec_depend>
   <exec_depend>lucy_control_supervisor</exec_depend>
   <exec_depend>lucy_config_generator</exec_depend>

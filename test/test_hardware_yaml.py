@@ -13,7 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-"""Structural validation for config/hardware/active.yaml (issue #95)."""
+"""Structural validation for config/robot_definition.yaml (issue #95)."""
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
+from lucy_config_generator.schema import PHYSICAL_LIMIT_KEYS
 import pytest
 import yaml
 
@@ -43,12 +44,8 @@ REQUIRED_ACTUATOR = (
     "virtual_pin",
     "physical_pin",
     "servo_type",
-    "offset",
     "direction",
     "scale",
-    "limit_min",
-    "limit_max",
-    "default",
     "enabled",
 )
 REQUIRED_SENSOR = (
@@ -79,16 +76,15 @@ _TOPIC_RE = re.compile(r"^[a-z][a-z0-9_/]*$")
 _SERIAL_ID_RE = re.compile(r"^[A-Za-z0-9]*$")
 
 
-def _active_yaml_path() -> Path:
+def _definition_path() -> Path:
     """Prefer the checkout under ``test/..`` so pytest validates edited YAML without reinstall."""
-    src = Path(__file__).resolve().parents[1] / "config" / "hardware" / "active.yaml"
+    src = Path(__file__).resolve().parents[1] / "config" / "robot_definition.yaml"
     if src.is_file():
         return src
     try:
         from ament_index_python.packages import get_package_share_directory
 
-        share = get_package_share_directory("inmoov_urdf")
-        p = Path(share) / "config" / "hardware" / "active.yaml"
+        p = Path(get_package_share_directory("inmoov_urdf")) / "config" / "robot_definition.yaml"
         if p.is_file():
             return p
     except Exception:
@@ -108,18 +104,6 @@ def _urdf_xacro_path() -> Path:
         pass
     root = Path(__file__).resolve().parents[1]
     return root / "description" / "urdf" / "inmoov.urdf.xacro"
-
-
-def _controllers_yaml_path() -> Path:
-    try:
-        from ament_index_python.packages import get_package_share_directory
-
-        p = Path(get_package_share_directory("inmoov_urdf")) / "config" / "controllers.yaml"
-        if p.is_file():
-            return p
-    except Exception:
-        pass
-    return Path(__file__).resolve().parents[1] / "config" / "controllers.yaml"
 
 
 def load_hardware_yaml(path: Path) -> dict[str, Any]:
@@ -194,9 +178,9 @@ def validate_hardware_yaml(data: dict[str, Any], urdf_joints: set[str] | None = 
                 f"board {board_id}: virtual_pin must be contiguous from 0..N-1, got {vpins}"
             )
         for a in lst:
-            lo = a["limit_min"]
-            hi = a["limit_max"]
-            d = a["default"]
+            lo = a.get("limit_min")
+            hi = a.get("limit_max")
+            d = a.get("default")
             if lo is not None and hi is not None and d is not None:
                 if float(d) < float(lo) or float(d) > float(hi):
                     raise ValueError(
@@ -230,19 +214,10 @@ def urdf_joint_names_from_xacro() -> set[str]:
     if not xacro:
         pytest.skip("xacro not on PATH")
     urdf = _urdf_xacro_path()
-    ctrl = _controllers_yaml_path()
     if not urdf.is_file():
         pytest.skip(f"missing {urdf}")
-    if not ctrl.is_file():
-        pytest.skip(f"missing {ctrl}")
     base = urdf.parent.parent
-    cmd = [
-        xacro,
-        str(urdf),
-        f"base_path:={base}",
-        f"controller_config:={ctrl}",
-        "use_gazebo_sim:=false",
-    ]
+    cmd = [xacro, str(urdf), f"base_path:={base}", "use_gazebo_sim:=false"]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
     if r.returncode != 0:
         pytest.skip(f"xacro failed: {r.stderr}")
@@ -250,11 +225,19 @@ def urdf_joint_names_from_xacro() -> set[str]:
     return {j.attrib["name"] for j in root.findall("joint") if "name" in j.attrib}
 
 
-def test_active_yaml_validates():
-    path = _active_yaml_path()
+def test_robot_definition_validates():
+    path = _definition_path()
     assert path.is_file(), f"missing {path}"
     data = load_hardware_yaml(path)
     validate_hardware_yaml(data, urdf_joint_names_from_xacro())
+
+
+def test_robot_definition_has_no_physical_limits():
+    """Limits belong to the instance (~/.local/share/lucy), not to the package."""
+    data = load_hardware_yaml(_definition_path())
+    for a in data["actuators"]:
+        present = [k for k in PHYSICAL_LIMIT_KEYS if k in a]
+        assert not present, f"actuator {a['id']}: {present} in the robot definition"
 
 
 @pytest.mark.parametrize(

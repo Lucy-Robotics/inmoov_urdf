@@ -21,6 +21,7 @@
 # (``gz sim -s -r --headless-rendering``) so camera sensors keep producing
 # frames without an X server — the ros_gz camera bridge stays functional.
 
+from functools import lru_cache
 import os
 import sys
 from pathlib import Path
@@ -42,8 +43,9 @@ from launch.substitutions import (
     PythonExpression,
 )
 from launch_ros.actions import Node
-from lucy_config_generator.data_dir import generated_files
+from lucy_config_generator.data_dir import GeneratedFiles
 from lucy_config_generator.data_dir import prepare_config_dir
+from lucy_config_generator.ensure import ensure_generated
 from lucy_control_supervisor.controllers_spawn import controllers_to_spawn
 import yaml
 
@@ -62,13 +64,19 @@ def _gz_ros2_control_plugin_path():
         return "/opt/ros/jazzy/lib" + os.pathsep + plugin_path
 
 
+@lru_cache(maxsize=None)
 def _hardware_dir(pkg_share: str) -> Path:
-    return prepare_config_dir(_PKG_NAME, Path(pkg_share) / "config" / "hardware")
+    return prepare_config_dir(_PKG_NAME, Path(pkg_share))
+
+
+@lru_cache(maxsize=None)
+def _generated(pkg_share: str) -> GeneratedFiles:
+    """Bring ~/.cache/lucy up to date with active.yaml (gazebo.xacro, bridge, controllers)."""
+    return ensure_generated(_hardware_dir(pkg_share), Path(pkg_share))
 
 
 def _default_controllers_yaml(pkg_share: str) -> str:
-    generated = generated_files(_hardware_dir(pkg_share)).controllers_yaml
-    return str(generated or Path(pkg_share) / "config" / "controllers.yaml")
+    return str(_generated(pkg_share).controllers_yaml)
 
 
 def _sim_camera_topics(pkg_share: str) -> list[tuple[str, str]]:
@@ -151,7 +159,7 @@ def generate_launch_description():
     controllers_yaml_arg = DeclareLaunchArgument(
         "controllers_yaml",
         default_value=default_controllers,
-        description="Absolute path to controllers.yaml (default: generated, else package)",
+        description="Absolute path to controllers.yaml (default: generated in ~/.cache/lucy)",
     )
     urdf_path_arg = DeclareLaunchArgument(
         "urdf_path",
@@ -161,7 +169,7 @@ def generate_launch_description():
     ros2_control_file_arg = DeclareLaunchArgument(
         "ros2_control_file",
         default_value=default_ros2_control_file,
-        description="ros2_control xacro basename (the supervisor prefers the generated one)",
+        description="ros2_control xacro basename, in the generated directory",
     )
     headless_arg = DeclareLaunchArgument(
         "headless",
@@ -173,12 +181,7 @@ def generate_launch_description():
         ),
     )
 
-    bridge_config_path = os.path.join(
-        get_package_share_directory("inmoov_urdf"),
-        "description",
-        "gazebo",
-        "gazebo_bridge.yaml",
-    )
+    bridge_config_path = str(_generated(pkg_share).ros2_control_dir / "gazebo_bridge.yaml")
     bridge = Node(
         package="ros_gz_bridge",
         executable="parameter_bridge",
@@ -332,6 +335,7 @@ def generate_launch_description():
                 "autostart": False,
                 "ros2_control_file": LaunchConfiguration("ros2_control_file"),
                 "config_dir": str(_hardware_dir(pkg_share)),
+                "package_root": pkg_share,
             }
         ],
     )
