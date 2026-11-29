@@ -45,13 +45,13 @@ def _xacro(root: Path, *extra: str):
 @pytest.fixture
 def generated(tmp_path: Path, monkeypatch):
     """Seed active.yaml from the definition and generate the cache, as a launch does."""
-    data_dir = pytest.importorskip("lucy_config_generator.data_dir")
+    seeding = pytest.importorskip("lucy_config_generator.seeding")
     ensure = pytest.importorskip("lucy_config_generator.ensure")
     monkeypatch.setenv("LUCY_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("LUCY_CACHE_DIR", str(tmp_path / "cache"))
     monkeypatch.delenv("LUCY_CONFIG_DIR", raising=False)
     root = _package_root()
-    config_dir = data_dir.prepare_config_dir(_PKG, root)
+    config_dir = seeding.prepare_config_dir(_PKG, root)
     # Generating runs xacro too: skip, like run_xacro, when it is not installed.
     run_xacro(["--version"])
     return root, ensure.ensure_generated(config_dir, root)
