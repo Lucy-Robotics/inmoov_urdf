@@ -1,17 +1,19 @@
 # Hardware mapping (YAML)
 
-`config/hardware/active.yaml` is the **single source of truth** for Lucy hardware: RP2040 boards, actuators, and finger pressure sensors. The **`lucy_config_generator`** package (in `lucy_ros_packages`) reads this file and emits firmware C, `description/ros2_control/inmoov_ros2_control.xacro`, and `config/controllers.yaml`.
+The active hardware preset (`~/.local/share/lucy/robots/inmoov_urdf/hardware/active.yaml`) is the **single source of truth** for Lucy hardware: RP2040 boards, actuators, and finger pressure sensors. The **`lucy_config_generator`** package (in `lucy_ros_packages`) reads this file and emits firmware C, `inmoov_ros2_control.xacro` and `controllers.yaml` into `~/.local/share/lucy/robots/inmoov_urdf/generated/`. This package never gets written to: its `config/hardware/configs/default.yaml` seeds the hardware directory on first start, and its `description/ros2_control/inmoov_ros2_control.xacro` and `config/controllers.yaml` apply until the pipeline has generated anything. The directory, its overrides and how to start over are in the [pipeline README](../../lucy_ros_packages/lucy_config_pipeline/README.md#where-the-config-lives).
 
 For **InMoov i1 vs i2** scope and how to extend the YAML with **head / expression** actuators when the URDF evolves, see [inmoov_i2.md](inmoov_i2.md).
 
 ## Layout
 
+Under `~/.local/share/lucy/robots/<package>/hardware/`:
+
 | Path | Role |
 |------|------|
-| `config/hardware/active.yaml` | Active mapping used for generation and validation |
-| `config/hardware/active_meta.yaml` | `{ name, activated_at }` for the active slot; optional `{ flashed_name, flashed_at }` after a successful pipeline flash |
-| `config/hardware/configs/*.yaml` | Named presets (e.g. `default.yaml` mirrors the last activated snapshot) |
-| `config/hardware/backups/` | Automatic backups before activation |
+| `active.yaml` | Active mapping used for generation and validation |
+| `active_meta.yaml` | `{ name, activated_at }` for the active slot; optional `{ flashed_name, flashed_at }` after a successful pipeline flash |
+| `configs/*.yaml` | Named presets (`default.yaml` is copied from this package's `config/hardware/configs/`) |
+| `backups/` | Automatic backups before activation |
 
 ## Top-level keys
 
@@ -76,6 +78,6 @@ After generation, `lucy_config_pipeline` calls **`/lucy_control/restart`** so th
 
 ## Editing
 
-1. Edit `config/hardware/active.yaml` (or a copy under `configs/`).
+1. Edit a preset from the control panel, or `hardware/active.yaml` (or a copy under `configs/`) directly.
 2. Run validation (`colcon test --packages-select inmoov_urdf`) and the generator when implemented.
-3. Re-commit generated artifacts (`description/ros2_control/inmoov_ros2_control.xacro`, `config/controllers.yaml`) after regeneration.
+3. To change this package's defaults, edit `config/hardware/configs/default.yaml` and re-commit the artifacts rendered from it (`description/ros2_control/inmoov_ros2_control.xacro`, `config/controllers.yaml`).

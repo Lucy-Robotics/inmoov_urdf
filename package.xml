@@ -23,6 +23,7 @@
   <!-- No exec_depend on lucy_ros2_control: would cycle (lucy_ros2_control depends on inmoov_urdf for URDF share). Controller parameters ship in this package as config/controllers.yaml (#95). -->
   <exec_depend>controller_manager</exec_depend>
   <exec_depend>lucy_control_supervisor</exec_depend>
+  <exec_depend>lucy_config_generator</exec_depend>
   <!-- autocalibrate_joint_limits.py needs PyBullet (pip: pybullet; installed in Dockerfile.jazzy) -->
   <exec_depend>python3-yaml</exec_depend>
 

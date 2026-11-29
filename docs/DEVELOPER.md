@@ -11,7 +11,7 @@ ROS 2 **Jazzy** (Ubuntu 24.04). For contributors who change URDF/xacro, meshes, 
 | Robot description (xacro, meshes, materials, joint limits, collisions) | `description/` |
 | ros2_control hardware interfaces (real / sim / mock) | `description/ros2_control/` |
 | Gazebo (gz-sim) physics tuning + generated plugin/sensors | `description/gazebo/` (`inmoov_gazebo_physics.xacro`, generated `gazebo.xacro`, `gazebo_bridge.yaml`) |
-| Hardware mapping (boards, actuators, sensors) | `config/hardware/active.yaml` — see [hardware_mapping.md](hardware_mapping.md) |
+| Hardware mapping (boards, actuators, sensors) | default `config/hardware/configs/default.yaml`; active `~/.local/share/lucy/robots/inmoov_urdf/hardware/active.yaml`, see [hardware_mapping.md](hardware_mapping.md) |
 | Controller parameters for this package's bringup | `config/controllers.yaml` |
 | RViz saved layout | `config/inmoov_rviz.rviz` |
 | Launches (RViz, gz-sim, control, preview) | `launch/` |
