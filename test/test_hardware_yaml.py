@@ -24,7 +24,6 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
-from lucy_config_generator.schema import PHYSICAL_LIMIT_KEYS
 import pytest
 import yaml
 
@@ -48,6 +47,7 @@ REQUIRED_ACTUATOR = (
     "scale",
     "enabled",
 )
+PHYSICAL_LIMIT_KEYS = ("offset", "limit_min", "limit_max", "default")
 REQUIRED_SENSOR = (
     "id",
     "type",

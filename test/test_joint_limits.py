@@ -70,7 +70,7 @@ def test_actuated_joints_have_limits(urdf_root, actuated_joint_names):
         for attr in ("effort", "velocity"):
             assert float(limit.get(attr)) > 0, f"{name} non-positive {attr}"
     missing = actuated_joint_names - found
-    assert not missing, f"actuators in robot_definition.yaml not present in URDF: {sorted(missing)}"
+    assert not missing, f"robot_definition.yaml actuators missing in URDF: {sorted(missing)}"
 
 
 def test_model_scale_property_resolves(urdf_root):
