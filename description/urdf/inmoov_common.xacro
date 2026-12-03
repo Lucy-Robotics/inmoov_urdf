@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+  <xacro:property name="mesh_dir" value="file://$(arg base_path)/robot_description/meshes/dae"/>
+  <xacro:property name="ros2_control_dir" value="$(arg ros2_control_dir)"/>
+
+  <lucy_capabilities effort_feedback="false"/>
+
+  <xacro:include filename="../robot_description/urdf/properties.xacro"/>
+  <xacro:include filename="../robot_description/urdf/robot_description.urdf.xacro"/>
+</robot>

@@ -217,7 +217,7 @@ def urdf_joint_names_from_xacro() -> set[str]:
     if not urdf.is_file():
         pytest.skip(f"missing {urdf}")
     base = urdf.parent.parent
-    cmd = [xacro, str(urdf), f"base_path:={base}", "use_gazebo_sim:=false"]
+    cmd = [xacro, str(urdf), f"base_path:={base}"]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
     if r.returncode != 0:
         pytest.skip(f"xacro failed: {r.stderr}")

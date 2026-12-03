@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="r6bot">
+  <xacro:arg name="base_path" default="."/>
+  <xacro:arg name="controller_config" default=""/>
+  <xacro:arg name="ros2_control_dir" default=""/>
+  <xacro:arg name="ros2_control_file" default="inmoov_ros2_control.xacro"/>
+
+  <xacro:property name="anchor_mass" value="10000"/>
+  <xacro:property name="anchor_inertia" value="100"/>
+
+  <xacro:include filename="inmoov_common.xacro"/>
+  <xacro:include filename="../gazebo/inmoov_gazebo_physics.xacro"/>
+
+  <xacro:if value="${ros2_control_dir != ''}">
+    <xacro:include filename="$(arg ros2_control_dir)/gazebo.xacro"/>
+  </xacro:if>
+</robot>

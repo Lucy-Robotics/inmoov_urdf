@@ -37,7 +37,7 @@ def _paths():
 
 def _expand_urdf() -> ET.Element:
     urdf_xacro, base, _ = _paths()
-    r = run_xacro([str(urdf_xacro), f"base_path:={base}", "use_gazebo_sim:=false"])
+    r = run_xacro([str(urdf_xacro), f"base_path:={base}"])
     assert r.returncode == 0, r.stderr + r.stdout
     return ET.fromstring(r.stdout)
 

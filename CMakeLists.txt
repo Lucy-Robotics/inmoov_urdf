@@ -6,7 +6,7 @@ find_package(ament_cmake REQUIRED)
 add_subdirectory(plugins)
 
 install(
-  DIRECTORY launch config description docs worlds
+  DIRECTORY config description docs worlds
   DESTINATION share/${PROJECT_NAME}/
 )
 

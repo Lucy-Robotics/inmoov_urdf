@@ -1,0 +1,12 @@
+version: 1
+urdf: description/urdf/inmoov.urdf.xacro
+gazebo_urdf: description/urdf/inmoov.gazebo.urdf.xacro
+base_path: description
+bridge: mcu_bridge
+bridge_when_uncalibrated: false
+rviz_config: config/inmoov_rviz.rviz
+gazebo:
+  world: worlds/default.sdf
+  entity: lucy
+  spawn_z: 0.0
+  plugin_dirs: [lib/mock_sensor]
