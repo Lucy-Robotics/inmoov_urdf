@@ -192,7 +192,6 @@ def test_production_urdf_xacro_expands(inj):
         [
             str(urdf),
             f"base_path:={ROOT / 'description'}",
-            "use_gazebo_sim:=false",
         ]
     )
     assert r.returncode == 0, r.stderr + r.stdout

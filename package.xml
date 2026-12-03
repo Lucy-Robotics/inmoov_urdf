@@ -3,7 +3,7 @@
 <package format="3">
   <name>inmoov_urdf</name>
   <version>1.0.0</version>
-  <description>InMoov robot description and sim/visualization launches (URDF, Gazebo, RViz, ros2_control).</description>
+  <description>InMoov robot description (hardware and Gazebo URDF entries, config, mock_sensor plugin). Launched through lucy_robot_bringup.</description>
   <maintainer email="contact@lucy-robotics.com">Lucy Robotics Team</maintainer>
   <license>GPL-3.0</license>
 
@@ -11,18 +11,11 @@
 
   <depend>simulation_interfaces</depend>
 
-  <exec_depend>ament_index_python</exec_depend>
-  <exec_depend>launch_ros</exec_depend>
-  <exec_depend>rviz2</exec_depend>
-  <exec_depend>ros_gz_sim</exec_depend>
-  <exec_depend>ros_gz_bridge</exec_depend>
+  <depend>ros_gz_sim</depend>
+  <depend>ros_gz_interfaces</depend>
 
-  <exec_depend>ros_gz_interfaces</exec_depend>
-  <exec_depend>robot_state_publisher</exec_depend>
-  <exec_depend>gz_ros2_control</exec_depend>
-  <!-- No exec_depend on lucy_ros2_control: would cycle (lucy_ros2_control depends on inmoov_urdf for URDF share). Controller parameters are generated in ~/.cache/lucy from active.yaml. -->
-  <exec_depend>controller_manager</exec_depend>
-  <exec_depend>lucy_control_supervisor</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>xacro</exec_depend>
   <exec_depend>lucy_config_generator</exec_depend>
   <!-- autocalibrate_joint_limits.py needs PyBullet (pip: pybullet; installed in Dockerfile.jazzy) -->
   <exec_depend>python3-yaml</exec_depend>

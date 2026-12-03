@@ -1,6 +1,6 @@
 # Developer guide — `inmoov_urdf`
 
-ROS 2 **Jazzy** (Ubuntu 24.04). For contributors who change URDF/xacro, meshes, RViz config, hardware YAML, or launch files. Bringup, hardware plugin, and cameras live in **`lucy_ros_packages`** ([Lucy-Robotics/lucy_ros_packages](https://github.com/Lucy-Robotics/lucy_ros_packages) → `docs/DEVELOPER.md`).
+ROS 2 **Jazzy** (Ubuntu 24.04). For contributors who change URDF/xacro, meshes, RViz config, hardware YAML, or the robot manifest. Bringup, hardware plugin, and cameras live in **`lucy_ros_packages`** ([Lucy-Robotics/lucy_ros_packages](https://github.com/Lucy-Robotics/lucy_ros_packages) → `docs/DEVELOPER.md`).
 
 ---
 
@@ -14,7 +14,7 @@ ROS 2 **Jazzy** (Ubuntu 24.04). For contributors who change URDF/xacro, meshes, 
 | Robot definition (boards, actuators, sensors, no physical limits) | `config/robot_definition.yaml`; active preset `~/.local/share/lucy/robots/inmoov_urdf/hardware/active.yaml`, see [hardware_mapping.md](hardware_mapping.md) |
 | Controller parameters | generated in `~/.cache/lucy/robots/inmoov_urdf/generated/controllers.yaml` |
 | RViz saved layout | `config/inmoov_rviz.rviz` |
-| Launches (RViz, gz-sim, control, preview) | `launch/` |
+| Launches (RViz, gz-sim, control, preview) | `lucy_robot_bringup` (generic), driven by `config/robot.yaml` |
 | Lineage / archive | `archive/` (original InMoov-i1 STL set + URDF + PDF — not loaded at runtime) |
 
 For InMoov-i2 head/expression actuators not present in the i1 URDF, see [inmoov_i2.md](inmoov_i2.md).
@@ -27,17 +27,18 @@ For InMoov-i2 head/expression actuators not present in the i1 URDF, see [inmoov_
 inmoov_urdf/
 ├── package.xml / CMakeLists.txt
 ├── docs/                         # this file, hardware_mapping.md, inmoov_i2.md
-├── launch/                       # 5 entry points (see §4)
 ├── scripts/                      # inject_collisions.py, autocalibrate_joint_limits.py, scale_xacro_origins.py
-├── config/                       # robot_definition.yaml, control.launch.yaml, RViz config
+├── config/                       # robot.yaml (manifest), robot_definition.yaml, RViz config
 ├── description/
-│   ├── urdf/inmoov.urdf.xacro    # top-level entry
+│   ├── urdf/inmoov.urdf.xacro         # hardware entry
+│   ├── urdf/inmoov.gazebo.urdf.xacro  # Gazebo entry
+│   ├── urdf/inmoov_common.xacro       # shared by both entries
 │   ├── robot_description/
 │   │   ├── urdf/properties.xacro          # model_scale (single source of truth)
 │   │   ├── urdf/robot_description.urdf.xacro
 │   │   └── meshes/dae/                    # 290 Collada meshes, every <visual> + <collision> uses one
 │   └── gazebo/                   # sim-only physics overrides
-├── worlds/default.sdf            # used by gazebo.launch.py
+├── worlds/default.sdf            # named in config/robot.yaml
 ├── test/                         # pytest suite (run via colcon test)
 └── archive/                      # original InMoov assets (lineage; not installed for runtime)
 ```
@@ -46,20 +47,22 @@ inmoov_urdf/
 
 ## 3. Build and install
 
-`CMakeLists.txt` installs `launch/`, `config/`, `description/`, `docs/`, `worlds/` to `share/inmoov_urdf/`. Launches resolve paths from `get_package_share_directory("inmoov_urdf")`.
+`CMakeLists.txt` installs `config/`, `description/`, `docs/`, `worlds/` to `share/inmoov_urdf/` and builds the `mock_sensor` Gazebo plugin into `lib/mock_sensor`. The package holds no launch code: `config/robot.yaml` names the hardware entry (`urdf`), the Gazebo entry (`gazebo_urdf`), `base_path`, the bridge, the RViz config and the Gazebo spawn settings (world, entity `lucy`, `plugin_dirs: [lib/mock_sensor]`). `lucy_bringup`, `lucy_robot_bringup` and `lucy_config_pipeline` all read it.
 
 ```bash
 colcon build --symlink-install --packages-select inmoov_urdf lucy_ros2_control
 source install/setup.bash
 ```
 
-`--symlink-install` makes edits to `description/`, `launch/`, `config/`, and `scripts/` effective on the next `ros2 launch` — rebuild only after changes to `CMakeLists.txt`, `package.xml`, `test/`, or files outside the installed directories.
+`--symlink-install` makes edits to `description/`, `config/`, and `scripts/` effective on the next `ros2 launch`. Rebuild only after changes to `CMakeLists.txt`, `package.xml`, `test/`, or files outside the installed directories.
 
 No `package.xml` dependency on `lucy_ros2_control` (would cycle: `lucy_ros2_control` depends on this URDF). Keep both packages in the same workspace; combo launches still need `lucy_ros2_control` at runtime.
 
 ---
 
 ## 4. Launch files
+
+All launches live in `lucy_robot_bringup` and take `robot_package:=inmoov_urdf`.
 
 | Launch | What it starts | Typical use |
 |--------|----------------|-------------|
@@ -75,31 +78,24 @@ Common arguments are listed in the root [README.md](../README.md#quick-launches)
 
 ## 5. Xacro architecture
 
-`description/urdf/inmoov.urdf.xacro` is the **only entry point**. Top-level arguments and includes:
+Two entry points share `description/urdf/inmoov_common.xacro` (properties + body):
+
+- `inmoov.urdf.xacro` (hardware): with `ros2_control_dir:=<cache>`, includes `$(arg ros2_control_dir)/$(arg ros2_control_file)` (`LucySystemHardware`, real or mock).
+- `inmoov.gazebo.urdf.xacro` (Gazebo): sets `anchor_mass`/`anchor_inertia` for a heavy stand, includes `gazebo/inmoov_gazebo_physics.xacro`, and with `ros2_control_dir:=<cache>` the generated `$(arg ros2_control_dir)/gazebo.xacro` (`gz_ros2_control`).
+- `ros2_control_dir:=` empty (default): bare description, no `<ros2_control>` (joint preview, tests).
 
 ```xml
-<xacro:arg name="base_path"        default="."/>
-<xacro:arg name="use_gazebo_sim"   default="false"/>
-<xacro:arg name="use_mock_hardware" default="false"/>
-<!-- Empty: bare description (joint preview, tests). Launches pass ~/.cache/lucy/.../generated. -->
-<xacro:arg name="ros2_control_dir" default=""/>
-<xacro:arg name="ros2_control_file" default="inmoov_ros2_control.xacro"/>
-
-<xacro:include filename="../robot_description/urdf/properties.xacro"/>
-<xacro:include filename="../robot_description/urdf/robot_description.urdf.xacro"/>
-
-<!-- real / mock hardware only; Gazebo provides its own gz_ros2_control via gazebo.xacro -->
-<xacro:if value="${ros2_control_dir != '' and not use_gazebo_sim}">
-  <xacro:include filename="$(arg ros2_control_dir)/$(arg ros2_control_file)"/>
-</xacro:if>
-
-<xacro:if value="$(arg use_gazebo_sim)">
-  <xacro:include filename="../gazebo/inmoov_gazebo_physics.xacro"/>
-</xacro:if>
-<xacro:if value="${ros2_control_dir != '' and use_gazebo_sim}">
+<!-- inmoov.gazebo.urdf.xacro -->
+<xacro:property name="anchor_mass" value="10000"/>
+<xacro:property name="anchor_inertia" value="100"/>
+<xacro:include filename="inmoov_common.xacro"/>
+<xacro:include filename="../gazebo/inmoov_gazebo_physics.xacro"/>
+<xacro:if value="${ros2_control_dir != ''}">
   <xacro:include filename="$(arg ros2_control_dir)/gazebo.xacro"/>
 </xacro:if>
 ```
+
+`robot_description.urdf.xacro` defaults `anchor_mass` to `0.001`, so the hardware description keeps a light stand.
 
 | File | Responsibility |
 |------|---------------|
@@ -108,7 +104,7 @@ Common arguments are listed in the root [README.md](../README.md#quick-launches)
 | `robot_description/meshes/dae/*.dae` | Collada meshes — used by **all three renderers** as the visual mesh (Gazebo also as the source of `<diffuse>` colour for mesh visuals, see §6). |
 | `<cache>/inmoov_ros2_control.xacro` | `<ros2_control>` block: selects `gz_ros2_control/GazeboSimSystem` (Gazebo) or `lucy_ros2_control/LucySystemHardware` (real + mock — `publish_actuators:=false` toggles the micro-ROS publisher off in mock). Each `<command_interface name="position">` carries `<param name="min/max">` from the URDF `<limit>`; `LucySystemHardware` clamps to that envelope. The stock `gz_ros2_control` plugin in this workspace does **not** apply the clamp. |
 | `<cache>/gazebo.xacro` | gz-sim only — **generated by `lucy_config_generator`**. Declares the `gz_ros2_control` system plugin (so `controller_manager` runs inside Gazebo) plus the simulated camera sensors. Replaces the old hand-written `inmoov_gz_ros2_control.xacro`. |
-| `<cache>/gazebo_bridge.yaml` | gz-sim only — **generated** `ros_gz_bridge` config mapping gz topics to ROS topics (clock, camera images, sensor arrays). `gazebo.launch.py` republishes the raw camera topics into the compressed topics declared under `cameras:` in `active.yaml`. |
+| `<cache>/gazebo_bridge.yaml` | gz-sim only, **generated** `ros_gz_bridge` config mapping gz topics to ROS topics (clock, camera images, sensor arrays). `lucy_robot_bringup`'s `gazebo.launch.py` republishes the raw camera topics into the compressed topics declared under `cameras:` in `active.yaml`. |
 | `gazebo/inmoov_gazebo_physics.xacro` | gz-sim only — `<static>` on the stand, body/hand friction (`mu1/mu2`), contact stiffness (`kp/kd`), `self_collide` flags. **No colours** (see §6). |
 
 `<cache>` is `~/.cache/lucy/robots/inmoov_urdf/generated/`. Launches regenerate it from `active.yaml` when needed (`ensure_generated`), so deleting it is always safe. Editing joint names or interfaces means editing the URDF and `config/robot_definition.yaml` together; the hardware → ros2_control generation lives in `lucy_config_generator`.
@@ -184,7 +180,7 @@ Workflow:
    The script also bumps placeholder near-zero inertias to `mass=0.15` so dynamic sims don't blow up.
 3. **Visual check**:
    ```bash
-   ros2 launch inmoov_urdf joint_preview.launch.py
+   ros2 launch lucy_robot_bringup joint_preview.launch.py robot_package:=inmoov_urdf
    ```
    The default RViz config has two `RobotModel` displays — opaque visual + translucent collision overlay. Toggle the visual off to see only collisions (what PyBullet / Gazebo will see); raise alpha for clarity. Drive joints with the sliders and look for:
    - collisions that don't hug the mesh (DAE artefact),
@@ -199,7 +195,7 @@ Workflow:
 4. Reload:
    ```bash
    # Quick slider preview
-   ros2 launch inmoov_urdf joint_preview.launch.py
+   ros2 launch lucy_robot_bringup joint_preview.launch.py robot_package:=inmoov_urdf
    # OR in a running stack, without relaunching
    ros2 service call /lucy_control/restart std_srvs/srv/Trigger {}
    ```
@@ -210,7 +206,7 @@ Workflow:
 
 ```bash
 # Terminal 1 — RViz only (no slider GUI fighting the publisher)
-ros2 launch inmoov_urdf joint_preview.launch.py jsp_gui:=false
+ros2 launch lucy_robot_bringup joint_preview.launch.py robot_package:=inmoov_urdf jsp_gui:=false
 
 # Terminal 2 — drive /joint_states from the sweep
 python3 src/inmoov_urdf/scripts/autocalibrate_joint_limits.py --view rviz --rate-hz 60
@@ -295,7 +291,7 @@ colcon test-result --verbose
 
 | Test | What it checks |
 |------|----------------|
-| `test_xacro_smoke.py` | `inmoov.urdf.xacro` expands cleanly with default args and with `use_gazebo_sim:=true`. |
+| `test_xacro_smoke.py` | Both entries expand bare and with the generated cache; only the Gazebo entry has `gz_ros2_control`, the world anchor and the heavy stand. |
 | `test_joint_limits.py` | Every actuated joint has a `<limit>` and limits are within plausible ranges. |
 | `test_collisions_present.py` | Every `<visual><mesh/>` has a matching `<collision>` (auto-injection invariant). |
 | `test_inject_collisions.py` | `inject_collisions.py` round-trip is idempotent. |
@@ -317,7 +313,7 @@ CI (`.github/workflows/ci.yml`) runs the same tests, then `pytest-cov` for `test
 
 1. **New link / joint / mesh** — update the xacro, run `inject_collisions.py`, run the test suite. Pick or define a `<material>` (RViz colour).
 2. **New ros2_control joint** — add it to the URDF and `config/robot_definition.yaml`; the ros2_control xacro, controllers and firmware config are generated.
-3. **New launch argument** — propagate to `lucy_bringup` if integrators set it; document in this file and the root README.
+3. **New launch setting**: add it to `config/robot.yaml` if `lucy_robot_bringup` reads it, else to `lucy_robot_bringup` itself; document it in this file and the root README.
 4. **New mesh** — verify it has triangle geometry (no `<lines>`-only) and reasonable `<diffuse>` for Gazebo.
 5. **Licensing** — InMoov-derived assets keep their CC BY-NC 4.0 attribution; add new sources to the package `LICENSE` / `ATTRIBUTION.md` notes.
 

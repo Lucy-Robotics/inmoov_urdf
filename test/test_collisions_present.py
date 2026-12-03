@@ -66,7 +66,6 @@ def _expand_urdf() -> ET.Element:
         [
             str(root / "description/urdf/inmoov.urdf.xacro"),
             f"base_path:={root / 'description'}",
-            "use_gazebo_sim:=false",
         ]
     )
     assert r.returncode == 0, r.stderr + r.stdout

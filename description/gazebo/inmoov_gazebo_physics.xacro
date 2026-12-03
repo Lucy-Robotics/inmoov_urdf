@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<!-- Gazebo (gz-sim) physics + surface tuning, included only when
-     use_gazebo_sim:=true. This file is pure simulation tuning: world
+<!-- Gazebo (gz-sim) physics + surface tuning, included by
+     inmoov.gazebo.urdf.xacro. This file is pure simulation tuning: world
      anchoring, friction, contact stiffness, and self-collision flags.
 
      The gz_ros2_control plugin itself lives in the generated gazebo.xacro
@@ -19,7 +19,7 @@
        a link, so the stand stayed dynamic and gravity toppled the robot. A fixed
        joint to a `world` link is the conversion-stable way to pin the base, and
        leaves every upper-body joint (torso, neck, arms, fingers) free to move.
-       This file is included only under use_gazebo_sim:=true, so the extra link
+       Only the Gazebo entry includes this file, so the extra link
        never reaches the real/mock-hardware description or its TF tree. -->
   <link name="world"/>
   <joint name="world_to_base_node" type="fixed">

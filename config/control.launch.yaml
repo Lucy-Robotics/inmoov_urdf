@@ -1,3 +1,0 @@
-urdf_path: description/urdf/inmoov.urdf.xacro
-base_path: description
-bridge: mcu_bridge

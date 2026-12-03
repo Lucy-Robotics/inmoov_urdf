@@ -36,9 +36,13 @@ def _package_root() -> Path:
     return Path(__file__).resolve().parents[1]
 
 
-def _xacro(root: Path, *extra: str):
-    urdf = root / "description" / "urdf" / "inmoov.urdf.xacro"
-    assert urdf.is_file(), f"missing {urdf} — colcon build {_PKG} to install description/"
+HARDWARE_ENTRY = "inmoov.urdf.xacro"
+GAZEBO_ENTRY = "inmoov.gazebo.urdf.xacro"
+
+
+def _xacro(root: Path, *extra: str, entry: str = HARDWARE_ENTRY):
+    urdf = root / "description" / "urdf" / entry
+    assert urdf.is_file(), f"missing {urdf}, colcon build {_PKG} to install description/"
     return run_xacro([str(urdf), f"base_path:={root / 'description'}", *extra])
 
 
@@ -57,11 +61,21 @@ def generated(tmp_path: Path, monkeypatch):
     return root, ensure.ensure_generated(config_dir, root)
 
 
-def test_xacro_bare_description_needs_no_generated_files():
-    r = _xacro(_package_root(), "use_gazebo_sim:=false")
+@pytest.mark.parametrize("entry", [HARDWARE_ENTRY, GAZEBO_ENTRY])
+def test_xacro_bare_entry_needs_no_generated_files(entry):
+    r = _xacro(_package_root(), entry=entry)
     assert r.returncode == 0, r.stderr + r.stdout
     assert "<robot" in r.stdout
     assert "<ros2_control" not in r.stdout
+
+
+def test_only_the_gazebo_entry_pins_a_heavy_stand_to_the_world():
+    hardware = _xacro(_package_root()).stdout
+    gazebo = _xacro(_package_root(), entry=GAZEBO_ENTRY).stdout
+    assert "world_to_base_node" in gazebo
+    assert 'mass value="10000"' in gazebo
+    assert "world_to_base_node" not in hardware
+    assert 'mass value="10000"' not in hardware
 
 
 def test_xacro_real_mode(generated):
@@ -71,11 +85,11 @@ def test_xacro_real_mode(generated):
         f"ros2_control_dir:={files.ros2_control_dir}",
         f"ros2_control_file:={files.ros2_control_xacro.name}",
         f"controller_config:={files.controllers_yaml}",
-        "use_gazebo_sim:=false",
         "use_mock_hardware:=true",
     )
     assert r.returncode == 0, r.stderr + r.stdout
-    assert "<ros2_control" in r.stdout
+    assert "LucySystemHardware" in r.stdout
+    assert "gz_ros2_control" not in r.stdout
 
 
 def test_xacro_gazebo_mode(generated):
@@ -84,8 +98,8 @@ def test_xacro_gazebo_mode(generated):
         root,
         f"ros2_control_dir:={files.ros2_control_dir}",
         f"controller_config:={files.controllers_yaml}",
-        "use_gazebo_sim:=true",
-        "use_mock_hardware:=false",
+        entry=GAZEBO_ENTRY,
     )
     assert r.returncode == 0, r.stderr + r.stdout
-    assert "gz_ros2_control" in r.stdout or "GazeboSimSystem" in r.stdout
+    assert "GazeboSimSystem" in r.stdout
+    assert "LucySystemHardware" not in r.stdout
