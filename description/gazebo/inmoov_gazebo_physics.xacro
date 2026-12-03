@@ -3,8 +3,8 @@
      use_gazebo_sim:=true. This file is pure simulation tuning: world
      anchoring, friction, contact stiffness, and self-collision flags.
 
-     The gz_ros2_control plugin itself lives next door in the generated
-     description/gazebo/gazebo.xacro because it is the ros2_control bridge
+     The gz_ros2_control plugin itself lives in the generated gazebo.xacro
+     (~/.cache/lucy, ros2_control_dir) because it is the ros2_control bridge
      into Gazebo (and carries the camera sensors), not a physics property.
 
      Collision strategy: every URDF link reuses its visual mesh as the

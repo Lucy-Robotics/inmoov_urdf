@@ -53,5 +53,10 @@ CATKIN_IGNORE
 *.log
 .DS_Store
 
-config/hardware/backups/*.yaml
-config/hardware/active_meta.yaml
+# Per-robot state lives in ~/.local/share/lucy, derived files in ~/.cache/lucy.
+# These paths only catch leftovers from older checkouts.
+config/hardware/
+config/controllers.yaml
+description/ros2_control/
+description/gazebo/gazebo.xacro
+description/gazebo/gazebo_bridge.yaml

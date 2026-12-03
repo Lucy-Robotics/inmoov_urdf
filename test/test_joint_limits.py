@@ -31,22 +31,13 @@ def _paths():
     return (
         root / "description/urdf/inmoov.urdf.xacro",
         root / "description",
-        root / "config/controllers.yaml",
-        root / "config/hardware/active.yaml",
+        root / "config/robot_definition.yaml",
     )
 
 
 def _expand_urdf() -> ET.Element:
-    urdf_xacro, base, controllers, _ = _paths()
-    r = run_xacro(
-        [
-            str(urdf_xacro),
-            f"base_path:={base}",
-            f"controller_config:={controllers}",
-            "use_gazebo_sim:=false",
-            "use_mock_hardware:=true",
-        ]
-    )
+    urdf_xacro, base, _ = _paths()
+    r = run_xacro([str(urdf_xacro), f"base_path:={base}", "use_gazebo_sim:=false"])
     assert r.returncode == 0, r.stderr + r.stdout
     return ET.fromstring(r.stdout)
 
@@ -58,8 +49,8 @@ def urdf_root():
 
 @pytest.fixture(scope="module")
 def actuated_joint_names():
-    _, _, _, active = _paths()
-    data = yaml.safe_load(active.read_text(encoding="utf-8"))
+    _, _, definition = _paths()
+    data = yaml.safe_load(definition.read_text(encoding="utf-8"))
     return {a["urdf_joint"] for a in data["actuators"]}
 
 
@@ -79,7 +70,7 @@ def test_actuated_joints_have_limits(urdf_root, actuated_joint_names):
         for attr in ("effort", "velocity"):
             assert float(limit.get(attr)) > 0, f"{name} non-positive {attr}"
     missing = actuated_joint_names - found
-    assert not missing, f"actuators in active.yaml not present in URDF: {sorted(missing)}"
+    assert not missing, f"robot_definition.yaml actuators missing in URDF: {sorted(missing)}"
 
 
 def test_model_scale_property_resolves(urdf_root):

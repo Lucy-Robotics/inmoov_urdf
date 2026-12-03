@@ -66,9 +66,7 @@ def _expand_urdf() -> ET.Element:
         [
             str(root / "description/urdf/inmoov.urdf.xacro"),
             f"base_path:={root / 'description'}",
-            f"controller_config:={root / 'config/controllers.yaml'}",
             "use_gazebo_sim:=false",
-            "use_mock_hardware:=true",
         ]
     )
     assert r.returncode == 0, r.stderr + r.stdout
