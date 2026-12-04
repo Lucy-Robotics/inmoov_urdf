@@ -18,7 +18,7 @@ permissions:
 jobs:
   sbom:
     name: SBOM and vulnerability scan
-    uses: Lucy-Robotics/.github/.github/workflows/sbom-scan.yaml@cma/feat-scorecard-workflow
+    uses: Lucy-Robotics/.github/.github/workflows/sbom-scan.yaml@ae5e16f9fcba6c78e772f5ab758d23e0520b7e74 # master
     permissions:
       contents: read
       security-events: write
@@ -28,14 +28,14 @@ jobs:
   dependency-review:
     name: Dependency review
     if: ${{ github.event_name == 'pull_request' }}
-    uses: Lucy-Robotics/.github/.github/workflows/dependency-review.yaml@cma/feat-scorecard-workflow
+    uses: Lucy-Robotics/.github/.github/workflows/dependency-review.yaml@ae5e16f9fcba6c78e772f5ab758d23e0520b7e74 # master
     permissions:
       contents: read
 
   scorecard:
     name: OpenSSF Scorecard
     if: ${{ github.ref == 'refs/heads/master' }}
-    uses: Lucy-Robotics/.github/.github/workflows/scorecard.yaml@cma/feat-scorecard-workflow
+    uses: Lucy-Robotics/.github/.github/workflows/scorecard.yaml@ae5e16f9fcba6c78e772f5ab758d23e0520b7e74 # master
     permissions:
       contents: read
       actions: read
