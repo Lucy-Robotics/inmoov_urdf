@@ -5,36 +5,41 @@
   <xacro:arg name="use_gazebo_sim" default="false"/>
   <xacro:arg name="use_mock_hardware" default="false"/>
   <xacro:arg name="controller_config" default=""/>
-  <!-- Generated ros2_control xacro basename (see generated_files in the hardware
-       mapping YAML). Directory is fixed at ../ros2_control/. -->
+  <!-- Generated in ~/.cache/lucy by the launch files; the basename comes from
+       generated_files in the robot definition. Empty: the bare description, without
+       ros2_control nor Gazebo plugins (rviz, joint preview, tests). -->
+  <xacro:arg name="ros2_control_dir" default=""/>
   <xacro:arg name="ros2_control_file" default="inmoov_ros2_control.xacro"/>
   <xacro:property name="mesh_dir" value="file://$(arg base_path)/robot_description/meshes/dae"/>
+  <xacro:property name="use_gazebo_sim" value="$(arg use_gazebo_sim)"/>
 
   <lucy_capabilities effort_feedback="false"/>
 
   <!-- model_scale lives in properties.xacro; not a launch argument. -->
   <xacro:include filename="../robot_description/urdf/properties.xacro"/>
 
-  <!-- Import inmoov physical description (urdf) macro -->
+  <!-- Import inmoov physical description (urdf) macro (uses use_gazebo_sim for heavy stand in sim) -->
   <xacro:include filename="../robot_description/urdf/robot_description.urdf.xacro"/>
 
-  <!-- Import inmoov ros2_control description for real/mock hardware only.
-       In Gazebo (use_gazebo_sim:=true) the generated gazebo/gazebo.xacro provides the
-       gz_ros2_control system instead, so skip this include to avoid double registration.
-       Filename comes from the generated_files config so the generator, pipeline and launches agree. -->
-  <!-- Import inmoov ros2_control description (use_gazebo_sim switches to gz_ros2_control in Gazebo launch) -->
-  <xacro:unless value="$(arg use_gazebo_sim)">
-    <xacro:include filename="../ros2_control/$(arg ros2_control_file)" />
-  </xacro:unless>
+  <xacro:property name="ros2_control_dir" value="$(arg ros2_control_dir)"/>
+
+  <!-- ros2_control for real/mock hardware only. In Gazebo the generated gazebo.xacro
+       provides the gz_ros2_control system instead, so skip this include to avoid
+       double registration. -->
+  <xacro:if value="${ros2_control_dir != '' and not use_gazebo_sim}">
+    <xacro:include filename="$(arg ros2_control_dir)/$(arg ros2_control_file)" />
+  </xacro:if>
 
   <!-- Gazebo-only bits, gated on use_gazebo_sim:=true:
          - gazebo/inmoov_gazebo_physics.xacro    physics + surface tuning
-                                                 (world anchor, friction, self_collide, kp/kd)
-         - gazebo/gazebo.xacro                   generated gz_ros2_control plugin +
+                                                 (static stand, friction, self_collide, kp/kd)
+         - <ros2_control_dir>/gazebo.xacro       generated gz_ros2_control plugin +
                                                  camera sensors so the same controllers
                                                  drive simulated joints -->
   <xacro:if value="$(arg use_gazebo_sim)">
     <xacro:include filename="../gazebo/inmoov_gazebo_physics.xacro"/>
-    <xacro:include filename="../gazebo/gazebo.xacro"/>
+  </xacro:if>
+  <xacro:if value="${ros2_control_dir != '' and use_gazebo_sim}">
+    <xacro:include filename="$(arg ros2_control_dir)/gazebo.xacro"/>
   </xacro:if>
 </robot>

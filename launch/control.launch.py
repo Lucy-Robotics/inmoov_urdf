@@ -24,13 +24,12 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
+from lucy_config_generator.generated_files import generated_files
+from lucy_config_generator.seeding import prepare_config_dir
 import yaml
 
 
-_DEFAULT_GENERATED_FILES = {
-    "ros2_control_xacro": "inmoov_ros2_control.xacro",
-    "controllers_yaml": "controllers.yaml",
-}
+_PKG_NAME = "inmoov_urdf"
 
 
 def _load_launch_defaults(package_root: Path) -> dict[str, str]:
@@ -38,37 +37,21 @@ def _load_launch_defaults(package_root: Path) -> dict[str, str]:
     data = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
     if not isinstance(data, dict):
         raise RuntimeError(f"Invalid launch defaults file: {config_path}")
-    required = ("urdf_path", "base_path", "controllers_yaml")
+    required = ("urdf_path", "base_path")
     missing = [key for key in required if key not in data or not str(data[key]).strip()]
     if missing:
         raise RuntimeError(f"Missing keys in {config_path}: {missing}")
     return {key: str(data[key]).strip() for key in required}
 
 
-def _active_generated_files(package_root: Path) -> dict[str, str]:
-    """Generated-artifact filenames from the active preset (defaults if unreadable)."""
-    active = package_root / "config" / "hardware" / "active.yaml"
-    out = dict(_DEFAULT_GENERATED_FILES)
-    try:
-        data = yaml.safe_load(active.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError):
-        return out
-    section = data.get("generated_files") if isinstance(data, dict) else None
-    if isinstance(section, dict):
-        for key in out:
-            value = section.get(key)
-            if isinstance(value, str) and value.strip() and "/" not in value:
-                out[key] = value.strip()
-    return out
-
-
 def generate_launch_description():
     package_root = Path(__file__).resolve().parents[1]
     defaults = _load_launch_defaults(package_root)
-    generated = _active_generated_files(package_root)
-    default_controllers_yaml = str(
-        (package_root / "config" / generated["controllers_yaml"]).resolve()
-    )
+    # active.yaml in ~/.local/share/lucy is the source; ~/.cache/lucy follows it.
+    config_dir = prepare_config_dir(_PKG_NAME, package_root)
+    # Only the paths: the supervisor regenerates the cache before each start.
+    generated = generated_files(config_dir)
+    default_controllers_yaml = str(generated.controllers_yaml)
     default_urdf = str((package_root / defaults["urdf_path"]).resolve())
     default_base = str((package_root / defaults["base_path"]).resolve())
 
@@ -82,7 +65,7 @@ def generate_launch_description():
     controllers_yaml_arg = DeclareLaunchArgument(
         "controllers_yaml",
         default_value=default_controllers_yaml,
-        description="Absolute path to controller_manager YAML config",
+        description="controller_manager YAML (default: generated in ~/.cache/lucy)",
     )
     urdf_path_arg = DeclareLaunchArgument(
         "urdf_path",
@@ -104,8 +87,8 @@ def generate_launch_description():
     )
     ros2_control_file_arg = DeclareLaunchArgument(
         "ros2_control_file",
-        default_value=generated["ros2_control_xacro"],
-        description="Generated ros2_control xacro basename (generated_files in active.yaml)",
+        default_value=generated.ros2_control_file,
+        description="ros2_control xacro basename, in the generated directory",
     )
 
     supervisor_launch = IncludeLaunchDescription(
@@ -121,6 +104,9 @@ def generate_launch_description():
             "gazebo_only": "false",
             "autostart": "true",
             "ros2_control_file": LaunchConfiguration("ros2_control_file"),
+            "config_dir": str(config_dir),
+            # No bridge_when_uncalibrated: InMoov limits are entered in the LCP editor.
+            "package_root": str(package_root),
         }.items(),
     )
 
