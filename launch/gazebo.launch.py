@@ -43,9 +43,10 @@ from launch.substitutions import (
     PythonExpression,
 )
 from launch_ros.actions import Node
-from lucy_config_generator.generated_files import GeneratedFiles
-from lucy_config_generator.seeding import prepare_config_dir
+from lucy_config_generator.data_dir import resolve_config_dir
+from lucy_config_generator.definition import generation_source
 from lucy_config_generator.ensure import ensure_generated
+from lucy_config_generator.generated_files import GeneratedFiles
 from lucy_control_supervisor.controllers_spawn import controllers_to_spawn
 import yaml
 
@@ -66,7 +67,7 @@ def _gz_ros2_control_plugin_path():
 
 @lru_cache(maxsize=None)
 def _hardware_dir(pkg_share: str) -> Path:
-    return prepare_config_dir(_PKG_NAME, Path(pkg_share))
+    return resolve_config_dir(_PKG_NAME)
 
 
 @lru_cache(maxsize=None)
@@ -81,9 +82,10 @@ def _default_controllers_yaml(pkg_share: str) -> str:
 
 def _sim_camera_topics(pkg_share: str) -> list[tuple[str, str]]:
     """LCP-facing (compressed) topics for every camera simulated in Gazebo."""
-    active = _hardware_dir(pkg_share) / "active.yaml"
     try:
-        data = yaml.safe_load(active.read_text(encoding="utf-8"))
+        data = yaml.safe_load(
+            generation_source(_hardware_dir(pkg_share), Path(pkg_share), _PKG_NAME)
+        )
     except (OSError, yaml.YAMLError):
         return []
     cameras = data.get("cameras") if isinstance(data, dict) else None
