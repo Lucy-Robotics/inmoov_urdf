@@ -396,7 +396,7 @@ sensors:
     associated_actuator: left_thumb
     board: rp2040_left_arm
     virtual_pin: 0
-    physical_pin: 16
+    physical_pin: 1
     min_value: null
     max_value: null
     enabled: false
@@ -405,7 +405,7 @@ sensors:
     associated_actuator: left_index
     board: rp2040_left_arm
     virtual_pin: 1
-    physical_pin: 17
+    physical_pin: 2
     min_value: null
     max_value: null
     enabled: false
@@ -414,7 +414,7 @@ sensors:
     associated_actuator: left_majeure
     board: rp2040_left_arm
     virtual_pin: 2
-    physical_pin: 18
+    physical_pin: 3
     min_value: null
     max_value: null
     enabled: false
@@ -423,7 +423,7 @@ sensors:
     associated_actuator: left_ring
     board: rp2040_left_arm
     virtual_pin: 3
-    physical_pin: 19
+    physical_pin: 4
     min_value: null
     max_value: null
     enabled: false
@@ -432,7 +432,7 @@ sensors:
     associated_actuator: left_pinky
     board: rp2040_left_arm
     virtual_pin: 4
-    physical_pin: 20
+    physical_pin: 5
     min_value: null
     max_value: null
     enabled: false
@@ -441,7 +441,7 @@ sensors:
     associated_actuator: right_thumb
     board: rp2040_right_arm
     virtual_pin: 0
-    physical_pin: 16
+    physical_pin: 1
     min_value: null
     max_value: null
     enabled: false
@@ -450,7 +450,7 @@ sensors:
     associated_actuator: right_index
     board: rp2040_right_arm
     virtual_pin: 1
-    physical_pin: 17
+    physical_pin: 2
     min_value: null
     max_value: null
     enabled: false
@@ -459,7 +459,7 @@ sensors:
     associated_actuator: right_majeure
     board: rp2040_right_arm
     virtual_pin: 2
-    physical_pin: 18
+    physical_pin: 3
     min_value: null
     max_value: null
     enabled: false
@@ -468,7 +468,7 @@ sensors:
     associated_actuator: right_ring
     board: rp2040_right_arm
     virtual_pin: 3
-    physical_pin: 19
+    physical_pin: 4
     min_value: null
     max_value: null
     enabled: false
@@ -477,7 +477,7 @@ sensors:
     associated_actuator: right_pinky
     board: rp2040_right_arm
     virtual_pin: 4
-    physical_pin: 20
+    physical_pin: 5
     min_value: null
     max_value: null
     enabled: false
