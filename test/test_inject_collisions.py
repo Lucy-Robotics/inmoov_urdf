@@ -192,9 +192,7 @@ def test_production_urdf_xacro_expands(inj):
         [
             str(urdf),
             f"base_path:={ROOT / 'description'}",
-            f"controller_config:={ROOT / 'config/controllers.yaml'}",
             "use_gazebo_sim:=false",
-            "use_mock_hardware:=true",
         ]
     )
     assert r.returncode == 0, r.stderr + r.stdout

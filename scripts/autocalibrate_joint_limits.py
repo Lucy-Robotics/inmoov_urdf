@@ -16,7 +16,7 @@
 """
 Auto-calibrate URDF joint limits via self-collision sweep (PyBullet).
 
-For each actuated joint listed in config/hardware/active.yaml:
+For each actuated joint listed in config/robot_definition.yaml:
 - Hold every other joint at zero (neutral pose).
 - Step the joint upward in fine increments from 0 until self-collision.
 - Step the joint downward similarly.
@@ -76,8 +76,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 URDF_XACRO = ROOT / "description/urdf/inmoov.urdf.xacro"
 BASE_PATH = ROOT / "description"
-CONTROLLERS_YAML = ROOT / "config/controllers.yaml"
-ACTIVE_YAML = ROOT / "config/hardware/active.yaml"
+DEFINITION_YAML = ROOT / "config/robot_definition.yaml"
 TARGET_XACRO = ROOT / "description/robot_description/urdf/robot_description.urdf.xacro"
 
 
@@ -100,9 +99,8 @@ def expand_urdf() -> str:
     cmd += [
         str(URDF_XACRO),
         f"base_path:={BASE_PATH}",
-        f"controller_config:={CONTROLLERS_YAML}",
+        # No ros2_control_dir: the bare description is all the sweep needs.
         "use_gazebo_sim:=false",
-        "use_mock_hardware:=true",
     ]
     r = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if r.returncode != 0:
@@ -111,7 +109,7 @@ def expand_urdf() -> str:
 
 
 def actuated_joints() -> list[str]:
-    data = yaml.safe_load(ACTIVE_YAML.read_text(encoding="utf-8"))
+    data = yaml.safe_load(DEFINITION_YAML.read_text(encoding="utf-8"))
     return [a["urdf_joint"] for a in data["actuators"]]
 
 
@@ -469,7 +467,7 @@ def main() -> int:
         wanted = set(args.joint)
         unknown = wanted - set(joints)
         if unknown:
-            sys.exit(f"--joint not in active.yaml actuators: {sorted(unknown)}")
+            sys.exit(f"--joint not in robot_definition.yaml actuators: {sorted(unknown)}")
         joints = [j for j in joints if j in wanted]
     viz = _make_visualizer(args.view, rate_hz)
     print(
