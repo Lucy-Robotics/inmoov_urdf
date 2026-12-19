@@ -1,0 +1,11 @@
+{
+  "extraKnownMarketplaces": {
+    "lucy-robotics": {
+      "source": { "source": "github", "repo": "Lucy-Robotics/ai-guidelines" }
+    }
+  },
+  "enabledPlugins": {
+    "lucy-guidelines@lucy-robotics": true
+  },
+  "advisorModel": "opus"
+}

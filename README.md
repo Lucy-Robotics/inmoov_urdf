@@ -68,7 +68,7 @@ For the control panel, also build `lucy_bringup` + `lucy_config_pipeline` (pulle
 ```bash
 source /opt/ros/jazzy/setup.bash
 cd lucy_ws
-colcon build --symlink-install --packages-select inmoov_urdf lucy_ros2_control
+colcon build --symlink-install --packages-up-to inmoov_urdf lucy_ros2_control
 source install/setup.bash
 ```
 
@@ -143,7 +143,7 @@ python3 -m pytest src/inmoov_urdf/test/ \
   --cov-report=html:build/coverage_html/inmoov_urdf
 ```
 
-CI: `.github/workflows/ci.yml` builds `inmoov_urdf` + `lucy_ros2_control`, runs `colcon test`, then `pytest-cov`. Cobertura XML + HTML are uploaded to Codecov (flag `inmoov_urdf`) when `CODECOV_TOKEN` is set.
+CI: `.github/workflows/ci.yml` calls the shared `robot-package-ci` workflow, which builds `inmoov_urdf` + `lucy_config_generator`, runs `colcon test`, then `pytest-cov`. Cobertura XML + HTML are uploaded to Codecov (flag `inmoov_urdf`) when `CODECOV_TOKEN` is set.
 
 ## Documentation map
 

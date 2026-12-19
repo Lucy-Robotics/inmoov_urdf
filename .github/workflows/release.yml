@@ -8,8 +8,14 @@ on:
         required: true
         type: string
 
+permissions:
+  contents: read
+
 jobs:
   create-release:
-    uses: Lucy-Robotics/.github/.github/workflows/release.yaml@master
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: Lucy-Robotics/.github/.github/workflows/release.yaml@ae5e16f9fcba6c78e772f5ab758d23e0520b7e74 # master
     with:
       version: ${{ inputs.version }}

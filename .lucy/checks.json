@@ -1,0 +1,6 @@
+{
+  "checks": [
+    { "name": "pytest", "run": ["python3", "-m", "pytest", "test"], "platforms": ["linux"] },
+    { "name": "actionlint", "run": ["actionlint"], "platforms": ["linux"] }
+  ]
+}
